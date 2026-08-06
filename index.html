@@ -3,336 +3,426 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>👨‍✈️ A4 Photo Layout Live Editor</title>
+  <title>👨‍✈️ A4 Photo Layout Live Editor with Crop</title>
+  <!-- Cropper.js CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
   <style>
-    :root{
-      --bg:#f4f7fb;
-      --card:#ffffff;
-      --text:#1e293b;
-      --muted:#64748b;
-      --primary:#2563eb;
-      --primary-2:#1d4ed8;
-      --accent:#0ea5e9;
-      --border:#d9e4f2;
-      --shadow:0 18px 45px rgba(15,23,42,.10);
-      --radius:22px;
-      --sidebar-w:370px;
-      --sidebar-collapsed-w:64px;
-      --pageShift:0px;
-      --pgX:0px;
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-2: #1d4ed8;
+      --accent: #0ea5e9;
+      --border: #d9e4f2;
+      --shadow: 0 18px 45px rgba(15, 23, 42, .10);
+      --radius: 22px;
+      --sidebar-w: 370px;
+      --sidebar-collapsed-w: 64px;
+      --pageShift: 0px;
+      --pgX: 0px;
     }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{
+    body {
       font-family: Inter, Arial, Helvetica, sans-serif;
       background:
         radial-gradient(circle at top left, #130277 0%, transparent 30%),
-        linear-gradient(180deg,#612570 0%, #9fc9f8 100%);
-      color:var(--text);
-      padding:20px;
-      overflow-x:hidden;
+        linear-gradient(180deg, #612570 0%, #9fc9f8 100%);
+      color: var(--text);
+      padding: 20px;
+      overflow-x: hidden;
     }
 
-
-    .app{
+    .app {
       max-width: 1360px;
       margin: 0 auto;
-      display:flex;
-      gap:22px;
-      align-items:flex-start;
+      display: flex;
+      gap: 22px;
+      align-items: flex-start;
     }
 
-
-    .panel{
-      width:var(--sidebar-w);
-      background:linear-gradient(180deg,#ffffff 0%, #fbfdff 100%);
-      border:1px solid var(--border);
-      border-radius:var(--radius);
-      box-shadow:var(--shadow);
-      overflow:hidden;
+    .panel {
+      width: var(--sidebar-w);
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
       transition: width .25s ease;
-      position:sticky;
-      top:20px;
+      position: sticky;
+      top: 20px;
       max-height: calc(100vh - 40px);
-      flex:0 0 auto;
+      flex: 0 0 auto;
     }
 
-
-    .panel.collapsed{ width:var(--sidebar-collapsed-w); }
-
-
-    .panel .header{
-      padding:16px 18px;
-      background:#000000;
-      color:#fff;
-      font-weight:700;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:10px;
-      letter-spacing:.2px;
+    .panel.collapsed {
+      width: var(--sidebar-collapsed-w);
     }
 
-
-    .toggle-btn{
-      border:none;
-      background:rgba(255,255,255,.16);
-      color:#fff;
-      width:36px;
-      height:36px;
-      border-radius:12px;
-      cursor:pointer;
-      font-size:18px;
-      font-weight:700;
-      transition:.2s ease;
+    .panel .header {
+      padding: 16px 18px;
+      background: #000000;
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      letter-spacing: .2px;
     }
 
+    .toggle-btn {
+      border: none;
+      background: rgba(255, 255, 255, .16);
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 700;
+      transition: .2s ease;
+    }
 
-    .toggle-btn:hover{ background:rgba(255,255,255,.24); }
+    .toggle-btn:hover {
+      background: rgba(255, 255, 255, .24);
+    }
 
-
-    .panel-body{
-      padding:16px;
-      overflow-y:auto;
+    .panel-body {
+      padding: 16px;
+      overflow-y: auto;
       max-height: calc(100vh - 92px);
       background-color: #0ea5e9;
     }
 
-
-    .panel.collapsed .panel-body{ display:none; }
-
-
-    .field{ margin-bottom:14px; }
-
-
-    .field label{
-      display:block;
-      font-weight:700;
-      font-size:14px;
-      margin-bottom:8px;
-      color:#0f172a;
+    .panel.collapsed .panel-body {
+      display: none;
     }
 
-
-    input[type="file"]{
-      width:100%;
-      padding:12px;
-      border:1px dashed #b9c7da;
-      border-radius:14px;
-      background:#f8fbff;
-      cursor:pointer;
+    .field {
+      margin-bottom: 14px;
     }
 
+    .field label {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
 
-    .size-grid{
-      display:grid;
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px dashed #b9c7da;
+      border-radius: 14px;
+      background: #f8fbff;
+      cursor: pointer;
+    }
+
+    .size-grid {
+      display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap:8px;
+      gap: 8px;
     }
 
-
-    .size-btn{
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding:10px 8px;
-      border:2px solid #f20000;
-      border-radius:14px;
-      background:#f8fafc;
-      cursor:pointer;
-      font-size:14px;
-      user-select:none;
-      transition:.2s ease;
+    .size-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 8px;
+      border: 2px solid #f20000;
+      border-radius: 14px;
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 14px;
+      user-select: none;
+      transition: .2s ease;
     }
 
-
-    .size-btn:hover{ transform: translateY(-1px); }
-    .size-btn input{display:none;}
-    .size-btn.active{
-      background:linear-gradient(135deg,#dbeafe,#eff6ff);
-      border-color:#93c5fd;
-      color:#1d4ed8;
-      font-weight:700;
-      box-shadow:0 8px 18px rgba(37,99,235,.10);
+    .size-btn:hover {
+      transform: translateY(-1px);
+    }
+    .size-btn input {
+      display: none;
+    }
+    .size-btn.active {
+      background: linear-gradient(135deg, #dbeafe, #eff6ff);
+      border-color: #93c5fd;
+      color: #1d4ed8;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, .10);
     }
 
-
-    .sliders{ display:grid; gap:12px; }
-
-
-    .slider{
-      background:#000000;
-      border:1px solid var(--border);
-      border-radius:16px;
-      padding:10px 12px;
+    .sliders {
+      display: grid;
+      gap: 12px;
     }
 
-
-    .slider-top{
-      display:flex;
-      justify-content:space-between;
-      gap:10px;
-      margin-bottom:8px;
-      font-size:14px;
+    .slider {
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
     }
 
-
-    .slider-top strong{ font-weight:700; color:#ffffff; }
-    .slider-top span{ color:#ffffff; font-size:13px; }
-
-
-    input[type="range"]{
-      width:100%;
-      accent-color:var(--primary);
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 14px;
     }
 
-
-    .actions{
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-      margin-top:14px;
+    .slider-top strong {
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .slider-top span {
+      color: #ffffff;
+      font-size: 13px;
     }
 
-
-    .btn{
-      border:none;
-      border-radius:14px;
-      padding:12px 16px;
-      cursor:pointer;
-      font-weight:700;
-      font-size:14px;
-      transition:.2s ease;
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
     }
 
-
-    .btn:hover{ transform: translateY(-1px); }
-    .btn-primary{
-      background:linear-gradient(135deg,var(--primary-2),var(--primary));
-      color:#fff;
-    }
-    .btn-light{
-      background:#e5e7eb;
-      color:#111827;
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
     }
 
-
-    .preview{
-      flex:1;
-      background:linear-gradient(180deg,#ffffff 0%, #fbfdff 100%);
-      border:1px solid var(--border);
-      border-radius:var(--radius);
-      box-shadow:var(--shadow);
-      overflow:hidden;
-      min-width:0;
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: .2s ease;
     }
 
-
-    .preview-head{
-      padding:16px 18px;
-      background:linear-gradient(135deg,#0f172a,#1e293b);
-      color:#fff;
-      font-weight:700;
-      letter-spacing:.2px;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-2), var(--primary));
+      color: #fff;
+    }
+    .btn-light {
+      background: #e5e7eb;
+      color: #111827;
     }
 
-
-    .preview-page{
-      width:210mm;
-      min-height:297mm;
-      margin:18px auto 18px auto;
-      background:#fff;
-      padding:4mm 8mm 0 8mm;
-      border:1px solid #edf2f7;
-      border-radius:18px;
-      overflow:hidden;
-      box-shadow:0 10px 24px rgba(15,23,42,.06);
+    .preview {
+      flex: 1;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
     }
 
+    .preview-head {
+      padding: 16px 18px;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: .2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
 
-    .grid-wrap{
-      width:100%;
-      display:flex;
-      justify-content:center;
-      align-items:flex-start;
+    .preview-page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 18px auto 18px auto;
+      background: #fff;
+      padding: 4mm 8mm 0 8mm;
+      border: 1px solid #edf2f7;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, .06);
+    }
+
+    .grid-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
       transform: translateX(var(--pgX)) translateY(var(--pageShift));
     }
 
-
-    .grid{
-      display:grid;
-      gap:8px;
-      justify-content:center;
-      align-content:start;
-      justify-items:center;
-      margin:0 auto;
-      padding-top:0;
+    .grid {
+      display: grid;
+      gap: 8px;
+      justify-content: center;
+      align-content: start;
+      justify-items: center;
+      margin: 0 auto;
+      padding-top: 0;
     }
 
-
-    .grid-3,.grid-6,.grid-9,.grid-12{
+    .grid-3,
+    .grid-6,
+    .grid-9,
+    .grid-12 {
       grid-template-columns: repeat(3, 1.2in);
     }
 
-
-    .photo{
-      width:1.2in;
-      height:1.4in;
-      border:1px solid #111;
-      background:#f3f4f6;
-      overflow:hidden;
-      position:relative;
-      border-radius:6px;
+    .photo {
+      width: 1.2in;
+      height: 1.4in;
+      border: 1px solid #111;
+      background: #f3f4f6;
+      overflow: hidden;
+      position: relative;
+      border-radius: 6px;
     }
 
-
-    .photo img{
-      width:100%;
-      height:100%;
-      display:block;
-      object-fit:cover;
+    .photo img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
       transform: translate(var(--tx, 0%), var(--ty, 0%)) scale(var(--zoom, 1)) rotate(var(--rot, 0deg));
       filter: brightness(var(--br, 100%)) contrast(var(--ct, 100%)) saturate(var(--sa, 100%)) blur(var(--bl, 0px)) grayscale(var(--gs, 0%));
-      transform-origin:center center;
+      transform-origin: center center;
     }
 
-
-    .placeholder{
-      position:absolute;
-      inset:0;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      color:#94a3b8;
-      font-size:12px;
-      padding:10px;
-      text-align:center;
-      line-height:1.4;
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 12px;
+      padding: 10px;
+      text-align: center;
+      line-height: 1.4;
     }
 
+    /* Crop Modal Styles */
+    .crop-modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.75);
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(4px);
+    }
 
-    @media print{
-      @page{ size:A4; margin:0; }
-      html,body{ width:210mm; height:297mm; margin:0; padding:0; background:#fff; }
-      .panel,.preview-head{ display:none !important; }
-      .app{ display:block; max-width:none; }
-      .preview{ border:none; box-shadow:none; }
-      .preview-page{
-        width:210mm;
-        min-height:297mm;
-        margin:0;
-        border:none;
-        border-radius:0;
-        padding:4mm 0 0 0;
-        overflow:hidden;
-        box-shadow:none;
+    .crop-modal.open {
+      display: flex;
+    }
+
+    .crop-container {
+      background: white;
+      padding: 24px;
+      border-radius: 24px;
+      max-width: 90vw;
+      max-height: 90vh;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .crop-container h2 {
+      margin-bottom: 16px;
+      color: #0f172a;
+    }
+
+    .crop-box {
+      max-width: 70vw;
+      max-height: 60vh;
+      background: #1e293b;
+    }
+
+    .crop-box img {
+      display: block;
+      max-width: 100%;
+      max-height: 60vh;
+    }
+
+    .crop-actions {
+      margin-top: 18px;
+      display: flex;
+      gap: 14px;
+    }
+
+    .crop-actions .btn {
+      padding: 12px 32px;
+    }
+
+    .btn-crop-confirm {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-crop-cancel {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 0;
       }
-      .grid-wrap{
+      html,
+      body {
+        width: 210mm;
+        height: 297mm;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+      }
+      .panel,
+      .preview-head {
+        display: none !important;
+      }
+      .app {
+        display: block;
+        max-width: none;
+      }
+      .preview {
+        border: none;
+        box-shadow: none;
+      }
+      .preview-page {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+        padding: 4mm 0 0 0;
+        overflow: hidden;
+        box-shadow: none;
+      }
+      .grid-wrap {
         transform: translateX(var(--pgX)) translateY(var(--pageShift));
+      }
+      .crop-modal {
+        display: none !important;
       }
     }
   </style>
@@ -350,7 +440,6 @@
           <input type="file" id="singlePhoto" accept="image/*">
         </div>
 
-
         <div class="field">
           <label>Layout</label>
           <div class="size-grid">
@@ -360,7 +449,6 @@
             <label class="size-btn"><input type="radio" name="photoOption" value="12">12</label>
           </div>
         </div>
-
 
         <div class="sliders">
           <div class="slider"><div class="slider-top"><strong>Brightness</strong><span id="v-br">100%</span></div><input type="range" id="brightness" min="0" max="200" value="100"></div>
@@ -376,14 +464,12 @@
           <div class="slider"><div class="slider-top"><strong>Page Shift X (Left/Right)</strong><span id="v-pgx">0px</span></div><input type="range" id="pageShiftX" min="-210" max="210" value="0"></div>
         </div>
 
-
         <div class="actions">
           <button class="btn btn-primary" onclick="window.print()">Print / SAVE PDF</button>
           <button class="btn btn-light" onclick="resetAdjustments()">Reset</button>
         </div>
       </div>
     </div>
-
 
     <div class="preview">
       <div class="preview-head">
@@ -402,10 +488,28 @@
     </div>
   </div>
 
+  <!-- Crop Modal -->
+  <div class="crop-modal" id="cropModal">
+    <div class="crop-container">
+      <h2>✂️ Crop Your Photo</h2>
+      <div class="crop-box">
+        <img id="cropImage" src="" alt="Crop preview">
+      </div>
+      <div class="crop-actions">
+        <button class="btn btn-crop-confirm" id="cropConfirmBtn">✅ Apply Crop</button>
+        <button class="btn btn-crop-cancel" id="cropCancelBtn">❌ Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cropper.js JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js">
+  </script>
 
   <script>
     let currentPhotoData = null;
-
+    let cropper = null;
+    let pendingFile = null;
 
     const fileInput = document.getElementById('singlePhoto');
     const grid = document.getElementById('photoGrid');
@@ -414,7 +518,10 @@
     const panel = document.getElementById('leftPanel');
     const togglePanel = document.getElementById('togglePanel');
     const panelTitle = document.getElementById('panelTitle');
-
+    const cropModal = document.getElementById('cropModal');
+    const cropImage = document.getElementById('cropImage');
+    const cropConfirmBtn = document.getElementById('cropConfirmBtn');
+    const cropCancelBtn = document.getElementById('cropCancelBtn');
 
     const sliders = {
       brightness: document.getElementById('brightness'),
@@ -430,7 +537,6 @@
       pageShiftX: document.getElementById('pageShiftX')
     };
 
-
     function updateLabels() {
       document.getElementById('v-br').textContent = sliders.brightness.value + '%';
       document.getElementById('v-ct').textContent = sliders.contrast.value + '%';
@@ -444,7 +550,6 @@
       document.getElementById('v-page').textContent = sliders.pageShift.value + 'px';
       document.getElementById('v-pgx').textContent = sliders.pageShiftX.value + 'px';
     }
-
 
     function applyEffects() {
       const imgs = document.querySelectorAll('.photo img');
@@ -463,11 +568,9 @@
       document.documentElement.style.setProperty('--pgX', sliders.pageShiftX.value + 'px');
     }
 
-
     function getCount() {
       return Number(document.querySelector('input[name="photoOption"]:checked').value);
     }
-
 
     function setActiveSize(val) {
       sizeBtns.forEach(btn => btn.classList.remove('active'));
@@ -475,34 +578,118 @@
       if (active) active.classList.add('active');
     }
 
-
     function renderGrid(count) {
       grid.innerHTML = '';
       grid.className = 'grid grid-' + count;
       for (let i = 0; i < count; i++) {
         const box = document.createElement('div');
         box.className = 'photo';
-        box.innerHTML = currentPhotoData
-          ? `<img src="${currentPhotoData}" alt="Photo">`
-          : `<div class="placeholder">Upload photo</div>`;
+        box.innerHTML = currentPhotoData ?
+          `<img src="${currentPhotoData}" alt="Photo">` :
+          `<div class="placeholder">Upload photo</div>`;
         grid.appendChild(box);
       }
       applyEffects();
     }
 
+    // --- Crop Flow ---
+    function openCropModal(imageSrc) {
+      cropImage.src = imageSrc;
+      cropModal.classList.add('open');
 
+      // Destroy previous cropper if any
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
+
+      // Initialize Cropper after image loads
+      cropImage.onload = function() {
+        if (cropper) {
+          cropper.destroy();
+          cropper = null;
+        }
+        cropper = new Cropper(cropImage, {
+          aspectRatio: 1.2 / 1.4, // photo box aspect ratio (width/height)
+          viewMode: 1,
+          dragMode: 'move',
+          autoCropArea: 0.9,
+          responsive: true,
+          restore: false,
+        });
+      };
+
+      // If image already loaded, trigger onload
+      if (cropImage.complete) {
+        cropImage.onload();
+      }
+    }
+
+    function closeCropModal() {
+      cropModal.classList.remove('open');
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
+      cropImage.src = '';
+      // Reset file input so same file can be selected again
+      fileInput.value = '';
+    }
+
+    // Handle file selection: open crop modal
     fileInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+
+      pendingFile = file;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        currentPhotoData = ev.target.result;
-        renderGrid(getCount());
+        const imageSrc = ev.target.result;
+        openCropModal(imageSrc);
       };
       reader.readAsDataURL(file);
     });
 
+    // Crop Confirm
+    cropConfirmBtn.addEventListener('click', () => {
+      if (!cropper) return;
 
+      // Get cropped canvas
+      const canvas = cropper.getCroppedCanvas({
+        width: 400, // output size (adjust as needed)
+        height: 466, // 1.4/1.2 ratio
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high',
+      });
+
+      // Convert to data URL
+      const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+
+      // Set as current photo
+      currentPhotoData = croppedDataUrl;
+
+      // Close modal
+      closeCropModal();
+
+      // Render grid with new photo
+      renderGrid(getCount());
+    });
+
+    // Crop Cancel
+    cropCancelBtn.addEventListener('click', () => {
+      closeCropModal();
+      fileInput.value = '';
+      pendingFile = null;
+    });
+
+    // Close modal on background click
+    cropModal.addEventListener('click', (e) => {
+      if (e.target === cropModal) {
+        cropCancelBtn.click();
+      }
+    });
+
+    // --- Layout change ---
     optionInputs.forEach(input => {
       input.addEventListener('change', () => {
         const count = Number(input.value);
@@ -511,7 +698,7 @@
       });
     });
 
-
+    // --- Sliders ---
     Object.values(sliders).forEach(slider => {
       slider.addEventListener('input', () => {
         updateLabels();
@@ -519,7 +706,7 @@
       });
     });
 
-
+    // --- Reset ---
     function resetAdjustments() {
       sliders.brightness.value = 100;
       sliders.contrast.value = 100;
@@ -536,14 +723,14 @@
       applyEffects();
     }
 
-
+    // --- Panel toggle ---
     togglePanel.addEventListener('click', () => {
       panel.classList.toggle('collapsed');
       togglePanel.textContent = panel.classList.contains('collapsed') ? '☰' : '×';
       panelTitle.style.display = panel.classList.contains('collapsed') ? 'none' : 'inline';
     });
 
-
+    // --- Init ---
     updateLabels();
     renderGrid(3);
   </script>
