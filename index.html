@@ -134,6 +134,39 @@
       line-height:1.45;
     }
 
+    /* ---------- Photos per Row selector ---------- */
+    .size-grid{
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap:8px;
+    }
+
+    .size-btn{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:10px 8px;
+      border:2px solid #f20000;
+      border-radius:14px;
+      background:#f8fafc;
+      cursor:pointer;
+      font-size:14px;
+      user-select:none;
+      transition:.2s ease;
+      font-weight:700;
+      color:#0f172a;
+    }
+
+    .size-btn:hover{ transform: translateY(-1px); }
+    .size-btn input{display:none;}
+    .size-btn.active{
+      background:linear-gradient(135deg,#dbeafe,#eff6ff);
+      border-color:#93c5fd;
+      color:#1d4ed8;
+      font-weight:800;
+      box-shadow:0 8px 18px rgba(37,99,235,.10);
+    }
+
     .sliders{ display:grid; gap:12px; }
 
     .slider{
@@ -258,7 +291,6 @@
       transform-origin:center center;
     }
 
-    /* ---------- photo action button (remove only) ---------- */
     .photo-actions{
       position:absolute;
       top:3px; right:3px;
@@ -287,7 +319,6 @@
     .remove-btn{ background:rgba(239,68,68,.92); }
     .remove-btn:hover{ background:#dc2626; }
 
-    /* + Add More box */
     .add-box{
       border:2px dashed #7dd3fc;
       background:#f0f9ff;
@@ -314,7 +345,6 @@
     }
     .add-plus span{ font-size:10px; font-weight:800; letter-spacing:.3px; }
 
-    /* empty state (0 photo) */
     .empty-state{
       grid-column:1 / -1;
       padding:40px 20px;
@@ -324,7 +354,6 @@
       font-weight:600;
     }
 
-    /* ---------- MODAL (count) ---------- */
     .modal-overlay{
       position:fixed;
       inset:0;
@@ -441,7 +470,6 @@
     }
     .modal-actions .btn{ flex:1; }
 
-    /* ---------- MODAL (crop) ---------- */
     .crop-dialog{ width:min(420px, 100%); }
     .crop-body{ padding:16px; }
 
@@ -473,7 +501,6 @@
       transform-origin:center center;
       transform: translate(var(--cx, 0%), var(--cy, 0%)) scale(var(--cz, 1)) rotate(var(--cr, 0deg));
     }
-    /* corner markers */
     .crop-frame::before,
     .crop-frame::after{
       content:"";
@@ -569,6 +596,19 @@
             <button class="btn btn-light btn-sm" id="clearAllBtn" type="button">Clear All</button>
           </div>
           <div class="hint" id="photoHint">0 photos • max 24</div>
+        </div>
+
+        <!-- ===== NEW: Photos per Row option ===== -->
+        <div class="field">
+          <label>Photos per Row</label>
+          <div class="size-grid">
+            <label class="size-btn active">
+              <input type="radio" name="perRow" value="3" checked>3 per row
+            </label>
+            <label class="size-btn">
+              <input type="radio" name="perRow" value="6">6 per row
+            </label>
+          </div>
         </div>
 
         <div class="sliders">
@@ -668,14 +708,16 @@
   <script>
     /* ================= STATE ================= */
     const MAX_PHOTOS = 24;
-    let photos = [];            // [{ src }]  -> src = already-cropped image
-    let pendingCropSrc = null;  // newly uploaded image, waiting for crop
-    let pendingDataURL = null;  // cropped image, waiting for count
+    let photos = [];
+    let pendingCropSrc = null;
+    let pendingDataURL = null;
     let lastCount = 3;
 
-    // crop modal state
+    let photosPerRow = 3;   // <-- NEW: 3 or 6
+
     let cropWorking = { x:0, y:0, zoom:1, rot:0 };
     let cropDrag = { active:false, startX:0, startY:0, startTX:0, startTY:0 };
+    let cropBusy = false;
 
     /* ================= ELEMENTS ================= */
     const fileInput   = document.getElementById('singlePhoto');
@@ -686,6 +728,9 @@
     const panel       = document.getElementById('leftPanel');
     const togglePanel = document.getElementById('togglePanel');
     const panelTitle  = document.getElementById('panelTitle');
+
+    const perRowInputs = [...document.querySelectorAll('input[name="perRow"]')];
+    const perRowBtns   = [...document.querySelectorAll('.size-btn')];
 
     const countModal   = document.getElementById('countModal');
     const modalThumb   = document.getElementById('modalThumb');
@@ -722,6 +767,24 @@
       pageShift:  document.getElementById('pageShift'),
       pageShiftX: document.getElementById('pageShiftX')
     };
+
+    /* ================= PER ROW SELECTOR ================= */
+    function setActivePerRow(val){
+      perRowBtns.forEach(btn => btn.classList.remove('active'));
+      const active = perRowBtns.find(btn => {
+        const inp = btn.querySelector('input');
+        return inp && inp.value === String(val);
+      });
+      if (active) active.classList.add('active');
+    }
+
+    perRowInputs.forEach(input => {
+      input.addEventListener('change', () => {
+        photosPerRow = Number(input.value);
+        setActivePerRow(photosPerRow);
+        renderGrid();
+      });
+    });
 
     /* ================= COUNT MODAL ================= */
     function syncQuickActive(){
@@ -799,7 +862,6 @@
         return;
       }
       const reader = new FileReader();
-      /* photo choose hote hi seedha CROP TOOL khulega */
       reader.onload = (ev) => openCropForNew(ev.target.result);
       reader.readAsDataURL(file);
     });
@@ -817,7 +879,11 @@
     /* ================= RENDER GRID ================= */
     function renderGrid(){
       grid.innerHTML = '';
-      grid.style.gridTemplateColumns = 'repeat(3, 1.2in)';
+
+      // Apply photos-per-row layout dynamically
+      grid.style.gridTemplateColumns = `repeat(${photosPerRow}, 1.2in)`;
+      // 6 per row par gap thoda kam taaki A4 width me fit ho
+      grid.style.gap = (photosPerRow === 6) ? '6px' : '8px';
 
       if (photos.length === 0){
         const empty = document.createElement('div');
@@ -840,7 +906,6 @@
           img.alt = 'Photo ' + (i + 1);
           box.appendChild(img);
 
-          // only remove button (crop is done at add-time)
           const actions = document.createElement('div');
           actions.className = 'photo-actions';
 
@@ -875,12 +940,12 @@
 
     function updateHint(){
       const n = photos.length;
-      const rows = n === 0 ? 0 : Math.ceil(n / 3);
+      const rows = n === 0 ? 0 : Math.ceil(n / photosPerRow);
       photoHint.textContent =
-        `${n} photo${n === 1 ? '' : 's'} • ${rows} row${rows === 1 ? '' : 's'} (3 per row) • max 24`;
+        `${n} photo${n === 1 ? '' : 's'} • ${rows} row${rows === 1 ? '' : 's'} (${photosPerRow} per row) • max 24`;
     }
 
-    /* ================= CROP MODAL (new photo flow) ================= */
+    /* ================= CROP MODAL ================= */
     function openCropForNew(src){
       pendingCropSrc = src;
       cropWorking = { x:0, y:0, zoom:1, rot:0 };
@@ -911,12 +976,11 @@
       cropImage.style.setProperty('--cr', cropWorking.rot + 'deg');
     }
 
-    /* Bake the crop into a real image (same math as the CSS preview) */
     function buildCroppedDataURL(src, crop){
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
-          const W = 720, H = 840;            // 6:7  → 1.2in x 1.4in @600dpi
+          const W = 720, H = 840;
           const canvas = document.createElement('canvas');
           canvas.width = W;
           canvas.height = H;
@@ -928,7 +992,6 @@
           const ih = img.naturalHeight || img.height;
           if (!iw || !ih) { reject(new Error('bad image')); return; }
 
-          // object-fit: cover base scale
           const s0 = Math.max(W / iw, H / ih);
           const dw = iw * s0;
           const dh = ih * s0;
@@ -948,7 +1011,6 @@
       });
     }
 
-    let cropBusy = false;
     async function applyCropAndNext(){
       if (!pendingCropSrc || cropBusy) return;
       cropBusy = true;
@@ -958,7 +1020,6 @@
         const cropped = await buildCroppedDataURL(src, work);
         pendingCropSrc = null;
         closeCropModal(true);
-        /* crop ke baad hi photo add hoti hai → ab count poocha jayega */
         openCountModal(cropped);
       }catch(err){
         alert('Photo process nahi ho payi. Dobara try karein.');
@@ -967,7 +1028,6 @@
       }
     }
 
-    /* pointer drag inside crop frame */
     cropFrame.addEventListener('pointerdown', (e) => {
       cropDrag.active = true;
       cropDrag.startX = e.clientX;
